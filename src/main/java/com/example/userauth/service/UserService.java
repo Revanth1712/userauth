@@ -14,13 +14,17 @@ public class UserService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final JwtService jwtService;
 
+    // Constructor injection
     public UserService(
             UserRepository userRepository,
-            PasswordEncoder passwordEncoder) {
+            PasswordEncoder passwordEncoder,
+            JwtService jwtService) {
 
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
+        this.jwtService = jwtService;
     }
 
     // Signup: Register a new user
@@ -31,7 +35,7 @@ public class UserService {
             throw new RuntimeException("Username already exists");
         }
 
-        // Hash the password
+        // Hash the password using BCrypt
         String hashedPassword =
                 passwordEncoder.encode(request.getPassword());
 
@@ -45,17 +49,26 @@ public class UserService {
         userRepository.save(user);
     }
 
-    // Login: Verify existing user credentials
-    public boolean login(LoginRequest request) {
+    // Login: Verify credentials and generate JWT
+    public String login(LoginRequest request) {
 
         // Find user by username
         User user = userRepository.findByUsername(request.getUsername())
-                .orElseThrow(() -> new RuntimeException("User not found"));
+                .orElseThrow(() ->
+                        new RuntimeException("Invalid username or password"));
 
-        // Compare entered password with stored BCrypt hash
-        return passwordEncoder.matches(
+        // Verify entered password against hashed password
+        boolean passwordMatches = passwordEncoder.matches(
                 request.getPassword(),
                 user.getPassword()
         );
+
+        // Reject incorrect password
+        if (!passwordMatches) {
+            throw new RuntimeException("Invalid username or password");
+        }
+
+        // Generate JWT token after successful login
+        return jwtService.generateToken(user.getUsername());
     }
 }

@@ -9,6 +9,7 @@ import jakarta.validation.Valid;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
@@ -19,6 +20,7 @@ public class UserController {
 
     private final UserService userService;
 
+    // Constructor injection
     public UserController(UserService userService) {
         this.userService = userService;
     }
@@ -31,7 +33,9 @@ public class UserController {
         userService.signup(request);
 
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(Map.of("message", "User registered successfully"));
+                .body(Map.of(
+                        "message", "User registered successfully"
+                ));
     }
 
     // Login API
@@ -39,14 +43,28 @@ public class UserController {
     public ResponseEntity<?> login(
             @Valid @RequestBody LoginRequest request) {
 
-        boolean isAuthenticated = userService.login(request);
+        String token = userService.login(request);
 
-        if (isAuthenticated) {
-            return ResponseEntity.ok(
-                    Map.of("message", "Login successful"));
-        }
+        return ResponseEntity.ok(
+                Map.of(
+                        "message", "Login successful",
+                        "token", token
+                )
+        );
+    }
 
-        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                .body(Map.of("message", "Invalid username or password"));
+    // Protected Profile API
+    @GetMapping("/profile")
+    public ResponseEntity<?> profile(
+            Authentication authentication) {
+
+        String username = authentication.getName();
+
+        return ResponseEntity.ok(
+                Map.of(
+                        "message", "Welcome to your profile",
+                        "username", username
+                )
+        );
     }
 }
