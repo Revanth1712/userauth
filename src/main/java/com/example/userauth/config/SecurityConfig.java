@@ -1,4 +1,3 @@
-
 package com.example.userauth.config;
 
 import com.example.userauth.filter.JwtAuthenticationFilter;
@@ -29,7 +28,12 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(
                     "/api/users/signup",
-                    "/api/users/login"
+                    "/api/users/login",
+                    "/swagger",
+                    "/swagger-ui/**",
+                    "/swagger-ui.html",
+                    "/v3/api-docs/**",
+                    "/v3/api-docs.yaml"
                 ).permitAll()
 
                 .anyRequest().authenticated()
